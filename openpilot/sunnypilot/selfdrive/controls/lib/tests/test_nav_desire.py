@@ -2170,7 +2170,10 @@ class TestRouteBlinkerHandOff(OpenpilotTestCase):
       frames.append((dh.desire, 54. - 4. * DT_MDL * i))
     frames += drive(dh, 38., 4., 8., inputs=route, carstate=car_state(vEgo=4., rightBlinker=True))
     edges = pulses(frames, TURN_DESIRES)
-    assert len(edges) == 1 and edges[0] > 38. and dh.route_blinker_side is None
+    # the lane turn desire's own pulse, and again only as DesireHelper repeats any held lane turn desire, every turn_repulse
+    # frames: the route takes nothing over, which would pulse at its own times
+    assert edges[0] > 38. and dh.route_blinker_side is None
+    assert all(abs(a - b - 4. * DT_MDL * dh.turn_repulse) < 4. * DT_MDL / 2 for a, b in zip(edges, edges[1:], strict=False)), edges
 
   def test_new_blinker_after_the_route_let_go(self):
     # switched off and on again, the blinker is the driver's again: a lane change blinker, nudgeless if set so

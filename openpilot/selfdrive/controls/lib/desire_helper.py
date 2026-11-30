@@ -35,6 +35,10 @@ class DesireHelper:
     self.route_blinker_side: bool | None = None  # the side (left) of a blinker a route turn has had, until it goes off
     self.ahead_blinker_side: bool | None = None  # the side (left) of a blinker toward the route's next turn ahead, until it goes off
     self.turn_lane_change: bool | None = None  # the side (left) of the route's own lane change into a turn lane, while under way
+    self.turn_frames = 0
+    self.turn_repulse = 98
+    # the turn desire held, route's or lane turn's, also on the frame turn_repulse drops it to pulse it again
+    self.turn_desire = log.Desire.none
 
   @staticmethod
   def get_lane_change_direction(CS):
@@ -64,7 +68,7 @@ class DesireHelper:
     if side != self.ahead_blinker_side:
       self.ahead_blinker_side = None
     route_owned = self.nav_desire.owns_turn_desire or self.route_blinker_side is not None
-    lane_turning = self.desire in (log.Desire.turnLeft, log.Desire.turnRight) and not route_owned
+    lane_turning = self.turn_desire in (log.Desire.turnLeft, log.Desire.turnRight) and not route_owned
     failed = False
     try:
       self.nav_desire.update(carstate, lateral_active, nav, self.lane_change_state == LaneChangeState.laneChangeStarting, lane_turning)
@@ -80,7 +84,7 @@ class DesireHelper:
     route_turning = self.nav_desire.turning is not None
     if self.nav_desire.owns_turn_desire or self.route_blinker_side is not None:
       self.lane_turn_direction = self.nav_desire.turn_direction
-    elif self.nav_desire.route_active and not failed and not (lane_turning and TURN_DESIRES[self.lane_turn_direction] == self.desire):
+    elif self.nav_desire.route_active and not failed and not (lane_turning and TURN_DESIRES[self.lane_turn_direction] == self.turn_desire):
       # with route turns on and a route, the route has the turns: a lane turn desire for a blinker the route cannot latch
       # yet (steering off, beyond the signal distance, the last turn not yet behind) would turn at once, then keep the route
       # from latching that blinker at all. One that went out while there was no route keeps going, and keeps the route off
@@ -173,8 +177,16 @@ class DesireHelper:
     self.prev_one_blinker = one_blinker and lateral_active
 
     if self.lane_turn_direction != TurnDirection.none:
-      self.desire = TURN_DESIRES[self.lane_turn_direction]
+      # A held lane turn desire goes out again every turn_repulse frames, the model keeping one for about 5 s. A route turn's
+      # desire is the route's own: NavDesireController decides each of its pulses, and a turn command it did not give is
+      # worse than none, so it goes out as the route has it.
+      route_turn = self.nav_desire.owns_turn_desire or self.route_blinker_side is not None
+      self.turn_frames = 0 if route_turn else self.turn_frames + 1
+      self.turn_desire = TURN_DESIRES[self.lane_turn_direction]
+      self.desire = self.turn_desire if route_turn or self.turn_frames % self.turn_repulse else log.Desire.none
     else:
+      self.turn_frames = 0
+      self.turn_desire = log.Desire.none
       self.desire = log.Desire.none
       if self.lane_change_state == LaneChangeState.laneChangeStarting:
         if self.lane_change_direction == LaneChangeDirection.left:

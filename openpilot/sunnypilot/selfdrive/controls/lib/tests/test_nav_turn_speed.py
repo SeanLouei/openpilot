@@ -84,7 +84,8 @@ def plant(**kwargs):
   try:
     from openpilot.selfdrive.test.longitudinal_maneuvers.plant import Plant
   except ModuleNotFoundError as e:
-    if e.name != 'casadi' and 'c_generated_code' not in str(e.name):
+    # the solver scons builds: its generated code, or since upstream's type stub for it, the compiled module itself
+    if e.name != 'casadi' and not any(part in str(e.name) for part in ('c_generated_code', 'acados_ocp_solver_pyx')):
       raise
     raise unittest.SkipTest(f"the longitudinal MPC is not built: {e}") from None
   return Plant(**kwargs)

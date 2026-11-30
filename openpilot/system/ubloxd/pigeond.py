@@ -126,6 +126,7 @@ class TTYPigeon:
         raise TimeoutError('No response from ublox')
       time.sleep(0.001)
 
+  # sunnypilot nav: the factory reset at every start (FACTORY_RESET) uses this, which upstream removed as unused
   def reset_device(self) -> bool:
     # deleting the backup does not always work on first try (mostly on second try)
     for _ in range(5):

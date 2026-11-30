@@ -40,7 +40,10 @@ class NavTurnSpeedController:
 
   @staticmethod
   def published_limit(sm) -> float:
-    if not sm.seen['modelDataV2SP'] or not 0. <= time.monotonic() - sm.recv_time['modelDataV2SP'] <= NAV_TURN_LIMIT_MAX_AGE:
+    # a plain dict of messages, as upstream's maneuver tests pass, has no receipt times and no route: no route turn
+    seen, recv_time = getattr(sm, 'seen', None), getattr(sm, 'recv_time', None)
+    if (seen is None or recv_time is None or not seen.get('modelDataV2SP', False)
+        or not 0. <= time.monotonic() - recv_time.get('modelDataV2SP', -math.inf) <= NAV_TURN_LIMIT_MAX_AGE):
       return 0.
     limit = float(sm['modelDataV2SP'].navTurnSpeed)
     return limit if math.isfinite(limit) and limit > 0. else 0.

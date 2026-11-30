@@ -20,9 +20,9 @@ by default; with them off, the car drives like plain sunnypilot.
   - with alpha longitudinal, which slows the car for the turn (see below): under 20 mph (32 km/h), and slow enough to get
     down to turning speed in time, counting the speed the car still gains while openpilot is speeding it up (pulling away
     from a light, or after the gas): openpilot takes a moment to stop speeding up. So signal before you pull away: a signal
-    given while the car is already pulling away close to the turn often means no turn. sunnypilot's *Acceleration Boost*
-    (on by default; sunnylink → Cruise) pulls away a little harder, which makes that more likely; it never overrides the
-    slowdown for a turn;
+    given while the car is already pulling away close to the turn often means no turn. openpilot's acceleration boost on the
+    standard and aggressive driving personalities pulls away a little harder, which makes that more likely; it never
+    overrides the slowdown for a turn;
   - without alpha longitudinal, never while the car's own cruise control is on: it speeds back up toward its set speed
     (18 mph or more on a Tesla) as soon as the car ahead moves on, and would take the turn far too fast. With the cruise
     control off, and you driving the speed, the turn starts under about 12 mph (20 km/h) for a right turn, or 15 mph
